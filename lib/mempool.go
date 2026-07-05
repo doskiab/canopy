@@ -344,13 +344,14 @@ func NewFailedTx(txBytes []byte, txErr error) *FailedTx {
 	// create a new transaction object reference to ensure a non nil result
 	tx := new(Transaction)
 	// populate the new object reference using the transaction bytes
-	_ = Unmarshal(txBytes, tx)
-	// if the signature is empty
-	if tx.Signature != nil {
-		// get the public key object from the bytes of the signature
-		pubKey, err := crypto.NewPublicKeyFromBytes(tx.Signature.PublicKey)
-		if err == nil {
-			addressString = pubKey.Address().String()
+	if err := Unmarshal(txBytes, tx); err == nil {
+		// only attempt to extract address if unmarshal succeeded
+		if tx.Signature != nil {
+			// get the public key object from the bytes of the signature
+			pubKey, e := crypto.NewPublicKeyFromBytes(tx.Signature.PublicKey)
+			if e == nil {
+				addressString = pubKey.Address().String()
+			}
 		}
 	}
 	return &FailedTx{

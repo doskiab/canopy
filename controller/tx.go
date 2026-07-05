@@ -90,7 +90,11 @@ func (c *Controller) GetProposalBlockFromMempool() *CachedProposal {
 // - Caches a proposal block based on the current state and the mempool transactions
 // - P2P Gossip out any transactions that weren't previously gossiped
 func (c *Controller) CheckMempool() {
-	deDupe, _ := lru.New[string, struct{}](100_000)
+	deDupe, err := lru.New[string, struct{}](100_000)
+	if err != nil {
+		c.log.Errorf("Failed to create dedup cache: %s", err.Error())
+		return
+	}
 	// if configured to not check mempool besides right after CommitBlock
 	if c.Config.LazyMempoolCheckFrequencyS == 0 {
 		return

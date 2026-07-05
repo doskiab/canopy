@@ -319,10 +319,14 @@ func (group *ClassGroup) Discriminant() *big.Int {
 // Encode() converts the ClassGroup into bytes
 func (group *ClassGroup) Encode() (bz []byte) {
 	r := group.Reduced()
-	bz, _ = cdc.Marshal(&ProtoClassGroup{
+	var err error
+	bz, err = cdc.Marshal(&ProtoClassGroup{
 		A: encodeBigInt(r.a),
 		B: encodeBigInt(r.b),
 	})
+	if err != nil {
+		panic("ClassGroup.Encode: failed to marshal: " + err.Error())
+	}
 	return
 }
 

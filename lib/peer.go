@@ -180,11 +180,13 @@ func (x *PeerMeta) SignBytes() (signBytes []byte) {
 	// nullify the signature
 	x.Signature = nil
 	// convert the structure into proto bytes
-	signBytes, _ = Marshal(x)
+	bz, err := Marshal(x)
 	// set the signature back into the object
 	x.Signature = temp
-	// exit
-	return
+	if err != nil {
+		panic("PeerMeta.SignBytes: failed to marshal: " + err.Error())
+	}
+	return bz
 }
 
 // Copy() returns a reference to a clone of the PeerMeta

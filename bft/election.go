@@ -91,13 +91,17 @@ type VRFCandidate struct {
 }
 
 // SelectProposerFromCandidates() chooses the `Leader` by comparing the pre-validated VRF Candidates, no candidates falls back to StakeWeightedRandom selection
-func SelectProposerFromCandidates(candidates []VRFCandidate, data *lib.SortitionData, v *lib.ConsensusValidators) (proposerPubKey []byte) {
+func SelectProposerFromCandidates(candidates []VRFCandidate, data *lib.SortitionData, v *lib.ConsensusValidators) (proposerPubKey []byte, err lib.ErrorI) {
 	// if there are no candidates, fallback to StakeWeightedRandom
 	if len(candidates) == 0 {
-		return lib.WeightedPseudorandom(&lib.PseudorandomParams{
+		pk, e := lib.WeightedPseudorandom(&lib.PseudorandomParams{
 			SortitionData: data,
 			ValidatorSet:  v,
-		}).Bytes()
+		})
+		if e != nil {
+			return nil, e
+		}
+		return pk.Bytes(), nil
 	}
 	// find the smallest VRF out among all candidates
 	var smallest *big.Int
@@ -108,7 +112,7 @@ func SelectProposerFromCandidates(candidates []VRFCandidate, data *lib.Sortition
 			smallest = candidate
 		}
 	}
-	return
+	return proposerPubKey, nil
 }
 
 // VRF() 'Practical Verifiable Random Function': a function that given a secret key and a message, generates a unique random-looking number

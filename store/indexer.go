@@ -28,10 +28,18 @@ var (
 	eventHeightPrefix  = []byte{11} // store key prefix for events by block height
 	eventChainIdPrefix = []byte{12} // store key prefix for events by chainId
 	eventHashPrefix    = []byte{13} // store key prefix for events by event hash (concept just used for indexing)
-	// create indexer cache
-	blockCache, _ = lru.New[uint64, *lib.BlockResult](4)
-	//qcCache, _ = lru.New[uint64, *lib.QuorumCertificate](4) TODO add back
+	// indexer cache
+	blockCache *lru.Cache[uint64, *lib.BlockResult]
+	//qcCache *lru.Cache[uint64, *lib.QuorumCertificate] TODO add back
 )
+
+func init() {
+	var err error
+	blockCache, err = lru.New[uint64, *lib.BlockResult](4)
+	if err != nil {
+		panic("store: failed to create block cache: " + err.Error())
+	}
+}
 
 // Indexer: the part of the DB that stores transactions, blocks, and quorum certificates
 type Indexer struct {
@@ -390,6 +398,9 @@ func (t *Indexer) IsValidDoubleSigner(address []byte, height uint64) (bool, lib.
 func (t *Indexer) IndexEvent(e *lib.Event, index int) lib.ErrorI {
 	// index the event by hash
 	hashKey, err := t.indexEventByHash(e)
+	if err != nil {
+		return err
+	}
 	// index the event by height and index
 	heightAndIndexKey := t.eventHeightAndIndexKey(e.Height, uint64(index))
 	// store the hash key by height.index

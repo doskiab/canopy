@@ -254,7 +254,12 @@ func (b *BFT) StartElectionVotePhase() {
 		b.log.Warn("No election candidates, falling back to weighted pseudorandom")
 	}
 	// select Proposer (set is required for self-send)
-	b.ProposerKey = SelectProposerFromCandidates(candidates, b.SortitionData, b.ValidatorSet.ValidatorSet)
+	proposerKey, err := SelectProposerFromCandidates(candidates, b.SortitionData, b.ValidatorSet.ValidatorSet)
+	if err != nil {
+		b.log.Errorf("Failed to select proposer: %s", err.Error())
+		return
+	}
+	b.ProposerKey = proposerKey
 	defer func() { b.ProposerKey = nil }()
 	if b.SelfIsProposer() {
 		b.log.Info("Voting SELF as the proposer")

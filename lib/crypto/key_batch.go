@@ -14,8 +14,13 @@ import (
 /* This file implements a multithreaded, batch signature verifier over SECP256K1, ED25519, and BDN (BLS) Keys */
 
 var (
-	DisableCache      = false
-	SignatureCache, _ = bigcache.New(context.Background(), bigcache.Config{
+	DisableCache   = false
+	SignatureCache *bigcache.BigCache
+)
+
+func init() {
+	var err error
+	SignatureCache, err = bigcache.New(context.Background(), bigcache.Config{
 		Shards:             1024,             // Good for parallelism (use 2x GOMAXPROCS as rule of thumb)
 		LifeWindow:         5 * time.Minute,  // How long an entry stays in cache
 		CleanWindow:        20 * time.Second, // How often to clean expired entries
@@ -24,7 +29,10 @@ var (
 		HardMaxCacheSize:   250,              // Total MB
 		Verbose:            false,
 	})
-)
+	if err != nil {
+		panic("crypto: failed to create signature cache: " + err.Error())
+	}
+}
 
 // BatchVerifier is an efficient, multi-threaded, batch verifier for many common keys
 type BatchVerifier struct {

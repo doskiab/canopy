@@ -513,14 +513,7 @@ func (s *StateMachine) marshalValidator(validator *Validator) ([]byte, lib.Error
 
 // unmarshalValidator() converts bytes into a Validator object
 func (s *StateMachine) unmarshalValidator(bz []byte) (*Validator, lib.ErrorI) {
-	// create a new validator object reference to ensure a non-nil result
-	val := new(Validator)
-	// populate the object reference with validator bytes
-	if err := lib.Unmarshal(bz, val); err != nil {
-		return nil, err
-	}
-	// return the object ref
-	return val, nil
+	return unmarshalProto[Validator](bz)
 }
 
 // VALIDATOR HELPERS BELOW

@@ -3,10 +3,12 @@ package lib
 import (
 	"bytes"
 	"encoding/json"
-	"github.com/canopy-network/canopy/lib/crypto"
-	"github.com/stretchr/testify/require"
 	"testing"
 	"time"
+
+	"github.com/canopy-network/canopy/internal/testutil"
+	"github.com/canopy-network/canopy/lib/crypto"
+	"github.com/stretchr/testify/require"
 )
 
 func TestCheckBlockHeader(t *testing.T) {
@@ -444,43 +446,21 @@ func TestBlockJSON(t *testing.T) {
 }
 
 func newTestAddress(t *testing.T, variation ...int) crypto.AddressI {
-	kg := newTestKeyGroup(t, variation...)
-	return kg.Address
+	return testutil.NewAddress(t, variation...)
 }
 
 func newTestAddressBytes(t *testing.T, variation ...int) []byte {
-	return newTestAddress(t, variation...).Bytes()
+	return testutil.NewAddressBytes(t, variation...)
 }
 
 func newTestPublicKey(t *testing.T, variation ...int) crypto.PublicKeyI {
-	kg := newTestKeyGroup(t, variation...)
-	return kg.PublicKey
+	return testutil.NewPublicKey(t, variation...)
 }
 
 func newTestPublicKeyBytes(t *testing.T, variation ...int) []byte {
-	return newTestPublicKey(t, variation...).Bytes()
+	return testutil.NewPublicKeyBytes(t, variation...)
 }
 
 func newTestKeyGroup(t *testing.T, variation ...int) *crypto.KeyGroup {
-	var (
-		key  crypto.PrivateKeyI
-		err  error
-		keys = []string{
-			"01553a101301cd7019b78ffa1186842dd93923e563b8ae22e2ab33ae889b23ee",
-			"1b6b244fbdf614acb5f0d00a2b56ffcbe2aa23dabd66365dffcd3f06491ae50a",
-			"2ee868f74134032eacba191ca529115c64aa849ac121b75ca79b37420a623036",
-			"3e3ab94c10159d63a12cb26aca4b0e76070a987d49dd10fc5f526031e05801da",
-			"479839d3edbd0eefa60111db569ded6a1a642cc84781600f0594bd8d4a429319",
-			"51eb5eb6eca0b47c8383652a6043aadc66ddbcbe240474d152f4d9a7439eae42",
-			"637cb8e916bba4c1773ed34d89ebc4cb86e85c145aea5653a58de930590a2aa4",
-			"7235e5757e6f52e6ae4f9e20726d9c514281e58e839e33a7f667167c524ff658"}
-	)
-
-	if len(variation) == 1 {
-		key, err = crypto.StringToBLS12381PrivateKey(keys[variation[0]])
-	} else {
-		key, err = crypto.StringToBLS12381PrivateKey(keys[0])
-	}
-	require.NoError(t, err)
-	return crypto.NewKeyGroup(key)
+	return testutil.NewKeyGroup(t, variation...)
 }

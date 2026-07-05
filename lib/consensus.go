@@ -800,7 +800,7 @@ type PseudorandomParams struct {
 }
 
 // WeightedPseudorandom() generates an index for the 'token' that the winner has in their stake
-func WeightedPseudorandom(p *PseudorandomParams) (publicKey crypto.PublicKeyI) {
+func WeightedPseudorandom(p *PseudorandomParams) (publicKey crypto.PublicKeyI, err ErrorI) {
 	// convert the seed data to a 16 byte hash, so it may fit in a uint64 type
 	seed := FormatInputIntoSeed(p.LastProposerAddresses, p.RootHeight, p.Height, p.Round)[:16]
 	// convert the seedBytes into a uint64 number
@@ -817,15 +817,19 @@ func WeightedPseudorandom(p *PseudorandomParams) (publicKey crypto.PublicKeyI) {
 		// if exceed the powerIndex, that Validator has the exact 'token'
 		if powerCount > powerIndex {
 			// set the winner and exit
-			publicKey, _ = crypto.NewPublicKeyFromBytes(v.PublicKey)
-			// exit
-			return
+			pk, e := crypto.NewPublicKeyFromBytes(v.PublicKey)
+			if e != nil {
+				return nil, ErrPubKeyFromBytes(e)
+			}
+			return pk, nil
 		}
 	}
 	// failsafe: should not happen - use the last validator from the set as the winner
-	publicKey, _ = crypto.NewPublicKeyFromBytes(p.ValidatorSet.ValidatorSet[len(p.ValidatorSet.ValidatorSet)-1].PublicKey)
-	// exit
-	return
+	pk, e := crypto.NewPublicKeyFromBytes(p.ValidatorSet.ValidatorSet[len(p.ValidatorSet.ValidatorSet)-1].PublicKey)
+	if e != nil {
+		return nil, ErrPubKeyFromBytes(e)
+	}
+	return pk, nil
 }
 
 // FormatInputIntoSeed() returns the 'seed data' for the VRF function

@@ -226,7 +226,7 @@ func (s *StateMachine) LotteryWinner(id uint64, validators ...bool) (lottery *li
 		return
 	}
 	// use un-grindable weighted pseudorandom to select a winner
-	winner := lib.WeightedPseudorandom(&lib.PseudorandomParams{
+	winner, err := lib.WeightedPseudorandom(&lib.PseudorandomParams{
 		SortitionData: &lib.SortitionData{
 			LastProposerAddresses: lastProposers.Addresses,
 			RootHeight:            0, // deterministic
@@ -235,6 +235,9 @@ func (s *StateMachine) LotteryWinner(id uint64, validators ...bool) (lottery *li
 			TotalPower:            p.TotalPower,
 		}, ValidatorSet: p.ValidatorSet,
 	})
+	if err != nil {
+		return nil, err
+	}
 	// return the lottery winner and cut
 	return &lib.LotteryWinner{
 		Winner: winner.Address().Bytes(),

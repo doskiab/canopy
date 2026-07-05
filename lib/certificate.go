@@ -227,20 +227,24 @@ func (x *QuorumCertificate) SignBytes() (signBytes []byte) {
 		// create a simplified version of the qc
 		minified := &QuorumCertificate{Header: x.Header, ProposerKey: x.ProposerKey}
 		// convert the minified version to bytes
-		signBytes, _ = Marshal(minified)
-		// exit with the bytes
-		return
+		bz, err := Marshal(minified)
+		if err != nil {
+			panic("QuorumCertificate.SignBytes: failed to marshal election vote: " + err.Error())
+		}
+		return bz
 	}
 	// create temp variables to save values
 	results, block, aggregateSignature := x.Results, x.Block, x.Signature
 	// remove the values from the struct
 	x.Results, x.Block, x.Signature = nil, nil, nil
 	// convert the structure into the sign bytes
-	signBytes, _ = Marshal(x)
+	bz, err := Marshal(x)
 	// add back the removed values
 	x.Results, x.Block, x.Signature = results, block, aggregateSignature
-	// exit with the bytes
-	return
+	if err != nil {
+		panic("QuorumCertificate.SignBytes: failed to marshal: " + err.Error())
+	}
+	return bz
 }
 
 // EqualPayloads() compares the payloads only of two certs (can have different signatures)

@@ -304,7 +304,11 @@ func logsHandler(s *Server) httprouter.Handle {
 		// Construct the full file path to the Canopy log file
 		filePath := filepath.Join(s.config.DataDirPath, lib.LogDirectory, lib.LogFileName)
 		// Read the entire contents of the log file and split by newlines
-		f, _ := os.ReadFile(filePath)
+		f, err := os.ReadFile(filePath)
+		if err != nil {
+			write(w, fmt.Sprintf("failed to read log file: %s", err.Error()), http.StatusInternalServerError)
+			return
+		}
 		split := bytes.Split(f, []byte("\n"))
 		// Prepare a slice to hold the reversed lines
 		var flipped []byte

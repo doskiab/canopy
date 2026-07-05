@@ -308,7 +308,11 @@ func (b *BLS12381MultiPublicKey) AddSigner(signature []byte, index int) error {
 
 // Reset() clears the mask and signature fields of the MultiPublicKey for reuse
 func (b *BLS12381MultiPublicKey) Reset() {
-	b.mask, _ = sign.NewMask(newBLSSuite(), b.mask.Publics(), nil)
+	mask, err := sign.NewMask(newBLSSuite(), b.mask.Publics(), nil)
+	if err != nil {
+		panic("BLS12381MultiPublicKey.Reset: failed to create mask: " + err.Error())
+	}
+	b.mask = mask
 	b.signatures = make([][]byte, len(b.mask.Publics()))
 }
 

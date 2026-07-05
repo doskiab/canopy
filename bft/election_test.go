@@ -174,7 +174,9 @@ func TestSelectProposerFromCandidates(t *testing.T) {
 				})
 			}
 			expectedProposerPubKey := c.valKeys[test.expectedProposerIdx].PublicKey().Bytes()
-			require.Equal(t, expectedProposerPubKey, SelectProposerFromCandidates(vrfCandidates, newTestSortitionData(t, c), c.valSet.ValidatorSet))
+			proposerKey, err := SelectProposerFromCandidates(vrfCandidates, newTestSortitionData(t, c), c.valSet.ValidatorSet)
+			require.NoError(t, err)
+			require.Equal(t, expectedProposerPubKey, proposerKey)
 		})
 	}
 }

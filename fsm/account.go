@@ -196,14 +196,7 @@ func (s *StateMachine) maybeFaucetTopUpForSendTx(sender crypto.AddressI, require
 
 // unmarshalAccount() converts bytes into an Account structure
 func (s *StateMachine) unmarshalAccount(bz []byte) (*Account, lib.ErrorI) {
-	// create a new account structure to ensure we never have 'nil' accounts
-	acc := new(Account)
-	// unmarshal the bytes into the account structure
-	if err := lib.Unmarshal(bz, acc); err != nil {
-		return nil, err
-	}
-	// return the account
-	return acc, nil
+	return unmarshalProto[Account](bz)
 }
 
 // marshalAccount() converts an Account structure into bytes
@@ -384,14 +377,7 @@ func (s *StateMachine) SetPoolPoints(chainId uint64, points []*lib.PoolPoints, t
 
 // unmarshalPool() coverts bytes into a Pool structure
 func (s *StateMachine) unmarshalPool(bz []byte) (*Pool, lib.ErrorI) {
-	// create a new pool object reference to ensure no 'nil' pools are used
-	pool := new(Pool)
-	// populate the pool object with the bytes
-	if err := lib.Unmarshal(bz, pool); err != nil {
-		return nil, err
-	}
-	// return the pool
-	return pool, nil
+	return unmarshalProto[Pool](bz)
 }
 
 // marshalPool() coverts a Pool structure into bytes
@@ -408,41 +394,26 @@ func (s *StateMachine) marshalPool(pool *Pool) ([]byte, lib.ErrorI) {
 
 // AddToTotalSupply() adds to the total supply count
 func (s *StateMachine) AddToTotalSupply(amount uint64) lib.ErrorI {
-	// get the supply tracker
-	supply, err := s.GetSupply()
-	if err != nil {
-		return err
-	}
-	// add to the total supply
-	supply.Total += amount
-	// set the supply back in state
-	return s.SetSupply(supply)
+	return s.modifySupply(func(supply *Supply) lib.ErrorI {
+		supply.Total += amount
+		return nil
+	})
 }
 
 // AddToStakedSupply() adds to the staked supply count (staked + delegated)
 func (s *StateMachine) AddToStakedSupply(amount uint64) lib.ErrorI {
-	// get the supply tracker from the state
-	supply, err := s.GetSupply()
-	if err != nil {
-		return err
-	}
-	// add to the staked amount in the supply tracker
-	supply.Staked += amount
-	// set the supply tracker back in state
-	return s.SetSupply(supply)
+	return s.modifySupply(func(supply *Supply) lib.ErrorI {
+		supply.Staked += amount
+		return nil
+	})
 }
 
-// AddToStakedSupply() adds to the staked supply count
+// AddToDelegateSupply() adds to the delegated-only supply count
 func (s *StateMachine) AddToDelegateSupply(amount uint64) lib.ErrorI {
-	// get the supply from the state
-	supply, err := s.GetSupply()
-	if err != nil {
-		return err
-	}
-	// add to the delegation only amount in the supply tracker
-	supply.DelegatedOnly += amount
-	// set the supply structure back in state
-	return s.SetSupply(supply)
+	return s.modifySupply(func(supply *Supply) lib.ErrorI {
+		supply.DelegatedOnly += amount
+		return nil
+	})
 }
 
 // AddToCommitteeSupplyForChain() adds to the committee staked supply count
@@ -457,53 +428,35 @@ func (s *StateMachine) AddToDelegateSupplyForChain(chainId uint64, amount uint64
 
 // SubFromTotalSupply() removes from the total supply count
 func (s *StateMachine) SubFromTotalSupply(amount uint64) lib.ErrorI {
-	// get the supply tracker
-	supply, err := s.GetSupply()
-	if err != nil {
-		return err
-	}
-	// ensure there's enough supply to subtract
-	if supply.Total < amount {
-		return ErrInsufficientSupply()
-	}
-	// reduce the total supply
-	supply.Total -= amount
-	// set the supply tracker in the state
-	return s.SetSupply(supply)
+	return s.modifySupply(func(supply *Supply) lib.ErrorI {
+		if supply.Total < amount {
+			return ErrInsufficientSupply()
+		}
+		supply.Total -= amount
+		return nil
+	})
 }
 
 // SubFromStakedSupply() removes from the staked supply count (staked + delegated)
 func (s *StateMachine) SubFromStakedSupply(amount uint64) lib.ErrorI {
-	// get the supply tracker
-	supply, err := s.GetSupply()
-	if err != nil {
-		return err
-	}
-	// ensure there's enough staked supply to subtract
-	if supply.Staked < amount {
-		return ErrInsufficientSupply()
-	}
-	// subtract the amount from the staked supply
-	supply.Staked -= amount
-	// set the supply in state
-	return s.SetSupply(supply)
+	return s.modifySupply(func(supply *Supply) lib.ErrorI {
+		if supply.Staked < amount {
+			return ErrInsufficientSupply()
+		}
+		supply.Staked -= amount
+		return nil
+	})
 }
 
 // SubFromDelegateSupply() removes from the delegated supply count
 func (s *StateMachine) SubFromDelegateSupply(amount uint64) lib.ErrorI {
-	// get the supply tracker
-	supply, err := s.GetSupply()
-	if err != nil {
-		return err
-	}
-	// ensure there's enough delegation only supply
-	if supply.DelegatedOnly < amount {
-		return ErrInsufficientSupply()
-	}
-	// subtract the delegation only amount
-	supply.DelegatedOnly -= amount
-	// set the supply in state
-	return s.SetSupply(supply)
+	return s.modifySupply(func(supply *Supply) lib.ErrorI {
+		if supply.DelegatedOnly < amount {
+			return ErrInsufficientSupply()
+		}
+		supply.DelegatedOnly -= amount
+		return nil
+	})
 }
 
 // SubFromCommitteeStakedSupplyForChain() removes from the committee staked supply count
@@ -553,13 +506,7 @@ func (s *StateMachine) SetSupply(supply *Supply) lib.ErrorI {
 
 // unmarshalSupply() converts bytes into the supply
 func (s *StateMachine) unmarshalSupply(bz []byte) (*Supply, lib.ErrorI) {
-	supply := new(Supply)
-	// convert the supply bytes into a supply object
-	if err := lib.Unmarshal(bz, supply); err != nil {
-		return nil, err
-	}
-	// return the object
-	return supply, nil
+	return unmarshalProto[Supply](bz)
 }
 
 // marshalSupply() converts the Supply into bytes

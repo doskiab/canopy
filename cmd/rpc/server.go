@@ -8,6 +8,7 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"os"
 	"path"
 	"path/filepath"
@@ -79,8 +80,13 @@ func NewServer(controller *controller.Controller, config lib.Config, logger lib.
 // Start initializes the Canopy RPC servers
 func (s *Server) Start() {
 	// Start the Query and Admin RPC servers concurrently
-	go s.startRPC(createRouter(s), s.config.RPCPort)
-	go s.startRPC(createAdminRouter(s), s.config.AdminPort)
+	// The query RPC is intended to be public, but the admin RPC exposes
+	// privileged, unauthenticated operations (keystore access, signing and
+	// broadcasting transactions, node config), so its CORS policy is
+	// restricted to the bundled wallet/explorer origins to prevent a
+	// malicious website from driving admin actions through an operator's browser.
+	go s.startRPC(createRouter(s), s.config.RPCPort, false)
+	go s.startRPC(createAdminRouter(s), s.config.AdminPort, true)
 
 	// Start tasks to update poll results and poll root chain information
 	go s.updatePollResults()
@@ -101,13 +107,21 @@ func (s *Server) Start() {
 }
 
 // startRPC starts an RPC server with the provided router and port
-func (s *Server) startRPC(router *httprouter.Router, port string) {
+func (s *Server) startRPC(router *httprouter.Router, port string, admin bool) {
 
 	// Create CORS policy
-	cor := cors.New(cors.Options{
-		AllowedOrigins: []string{"*"},
+	corsOptions := cors.Options{
 		AllowedMethods: []string{"GET", "OPTIONS", "POST"},
-	})
+	}
+	if admin {
+		// Only allow browser requests originating from the local wallet/explorer
+		// front-ends, not arbitrary third-party websites.
+		corsOptions.AllowOriginFunc = s.isTrustedAdminOrigin
+	} else {
+		// The query RPC is a read-only, public endpoint.
+		corsOptions.AllowedOrigins = []string{"*"}
+	}
+	cor := cors.New(corsOptions)
 
 	// Create a default timeout for HTTP requests
 	timeout := time.Duration(s.config.TimeoutS) * time.Second
@@ -121,6 +135,23 @@ func (s *Server) startRPC(router *httprouter.Router, port string) {
 		WriteTimeout:      timeout,
 		Handler:           cor.Handler(router),
 	}).ListenAndServe().Error())
+}
+
+// isTrustedAdminOrigin reports whether a browser Origin is permitted to make
+// cross-origin requests to the admin RPC. It trusts only the bundled wallet and
+// explorer front-ends, which are served on the configured wallet/explorer ports
+// (on any host). Non-browser clients (e.g. the CLI or curl) send no Origin
+// header and are unaffected by CORS.
+func (s *Server) isTrustedAdminOrigin(origin string) bool {
+	u, err := url.Parse(origin)
+	if err != nil {
+		return false
+	}
+	port := u.Port()
+	if port == "" {
+		return false
+	}
+	return port == s.config.WalletPort || port == s.config.ExplorerPort
 }
 
 // updatePollResults() updates the poll results based on the current token power
